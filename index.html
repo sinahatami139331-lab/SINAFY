@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SINAFY 0.8.3 | Movement Fix</title>
+<style>
+
+*{box-sizing:border-box}html,body{touch-action:pan-x pan-y;margin:0;width:100%;height:100%;overflow:hidden;background:#9bb9c6;color:#fff;font-family:Vazirmatn,Tahoma,sans-serif}
+#world{position:fixed;inset:0;width:100%;height:100%;display:block}
+.panel{background:#07141edb;border:1px solid #ffffff28;backdrop-filter:blur(12px);border-radius:14px;box-shadow:0 8px 26px #0003}
+#brand{position:fixed;right:12px;top:12px;padding:9px 14px}#brand b{font-size:19px;color:#8ff0c0}#brand small{display:block;color:#b9cbd2;font-size:10px}
+#stats{position:fixed;left:12px;top:12px;padding:9px 12px;font-size:11px;line-height:1.9;min-width:145px}
+#objective{position:fixed;right:12px;top:92px;padding:10px 12px;font-size:11px;max-width:205px;line-height:1.9}
+#toolbar{position:fixed;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 180px)}
+button,input,select{font:inherit}button{border:1px solid #ffffff3d;background:#112632eF;color:white;border-radius:11px;padding:8px 11px;font-size:11px;font-weight:700;cursor:pointer}button:active{background:#24684f}
+#mapbox{position:fixed;right:12px;bottom:12px;width:230px;height:230px;padding:7px;z-index:3}#map{width:100%;height:100%}
+#touch{display:none;position:fixed;left:12px;bottom:12px;z-index:20;grid-template-columns:56px 56px 56px;grid-template-rows:52px 52px;gap:5px;touch-action:none}#touch button{font-size:21px;padding:0;min-width:52px;min-height:48px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+#music{position:fixed;left:12px;top:150px;width:250px;padding:10px;display:none}#music h3{margin:0 0 7px;font-size:14px;color:#8ff0c0}#music input{width:100%;font-size:10px}#music audio{width:100%;height:28px;margin-top:5px}#music .row{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(130deg,#081a26ed,#163b36e8);z-index:5}
+#menu .card{width:min(440px,92vw);padding:22px;text-align:center}#menu h1{font-size:36px;margin:0;color:#8ff0c0}#menu p{font-size:12px;color:#d0dde0;line-height:2}
+#menu .field{text-align:right;margin:9px 0;font-size:11px}#menu input[type=file]{width:100%;font-size:10px}
+#menu button.primary{background:#1b7957;padding:12px 25px;font-size:14px}
+#notice{position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:8px 13px;font-size:11px;opacity:0;transition:.2s;pointer-events:none}
+#settings{position:fixed;right:12px;bottom:170px;width:215px;padding:10px;display:none;font-size:11px;line-height:2}
+#settings input[type="range"]{width:100%}#settings .touch-option{display:flex;align-items:center;gap:8px;margin:8px 0}#settings .touch-option input{width:18px;height:18px;accent-color:#1b7957}body.touch-disabled #touch{display:none!important}
+@media(max-width:650px){#mapbox{width:175px;height:175px;right:8px;bottom:8px}#mapLegend{display:none}#stats{top:78px;left:8px;font-size:10px;min-width:118px}#objective{top:82px;right:8px;max-width:140px;font-size:10px}#brand{top:8px;right:8px}#brand b{font-size:16px}#mapbox{width:175px;height:175px;right:8px;bottom:8px}#quickActions{right:8px;bottom:116px;max-width:180px}#quickActions button{font-size:10px;padding:7px 8px}#toolbar{display:none}#touch{display:grid}#quickActions{bottom:116px}#music{top:auto;bottom:115px;left:8px;width:190px}#settings{right:8px;bottom:115px;width:160px}}
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="brand" class="panel"><b>SINAFY 🇮🇷</b><small>OPEN WORLD • IRAN MAP • MOVEMENT FIX</small></div>
+<div id="stats" class="panel">وسیله: <b id="mode">خودرو</b><br>سرعت: <b id="speed">۰</b> km/h<br>محدوده: <b id="district">تهران</b><br>نقشه: <b>۳۱ استان ایران</b><br>ساعت: <b id="clock">۱۲:۰۰</b><br>پول: <b id="cash">۵۰۰۰۰۰</b> تومان</div>
+<div id="objective" class="panel">🎯 گشت آزاد<br>از نمایشگاه وسیله بخر، به فروشگاه برو، خانه بخر و با مسیریاب مقصدها را پیدا کن. E برای تعامل و F برای تعویض وسیله.</div>
+<div id="toolbar">
+<button id="vehicle">🚗 تغییر وسیله</button><button id="bikeBtn">🏍 موتور</button><button id="phoneBtn">📱 تلفن</button><button id="shopBtn">🛒 فروشگاه</button><button id="roleBtn">🧑‍🔧 نقش</button><button id="saveBtn">💾 ذخیره</button><button id="loadBtn">📂 بارگذاری</button><button id="weather">🌦️ آب‌وهوا</button><button id="settingsBtn">⚙️ تنظیمات</button><button id="musicBtn">♫ SINAfy</button><button id="home">🏠 خرید خانه</button><button id="reset">↺ شروع دوباره</button>
+</div>
+<div id="mapbox" class="panel"><canvas id="map" width="240" height="240"></canvas><div style="position:absolute;left:8px;bottom:7px;font:7px Tahoma;color:#e5f1ed;text-shadow:0 1px 2px #000">© OpenStreetMap contributors</div>
+<div id="mapLegend" style="display:none;font-size:10px;line-height:1.9;padding:5px 8px;color:#e8f4ec">
+<b>نقشه ایران • ۳۱ استان</b><br>● شهرها | خط طلایی: جاده‌های اصلی<br>✈ فرودگاه | 🚉 ایستگاه قطار<br><span style="color:#8ff0c0">●</span> موقعیت تو<br><small>© OpenStreetMap contributors</small>
+</div></div>
+<div id="destinations" class="panel" style="display:none" style="position:fixed;left:12px;bottom:12px;z-index:4;padding:9px 12px;max-width:245px;font-size:10px;line-height:1.8">
+<b>📍 مقصدهای شهر</b><br>
+✈ فرودگاه شمال‌غرب: شمال‌غرب نقشه (-420, -420)<br>
+✈ فرودگاه شمال‌شرق: شمال‌شرق نقشه (420, -420)<br>
+✈ فرودگاه جنوب‌غرب: جنوب‌غرب نقشه (-420, 420)<br>
+✈ فرودگاه جنوب‌شرق: جنوب‌شرق نقشه (420, 420)<br>
+🚉 قطار: وسیله آزاد، بدون حرکت خودکار روی ریل<br>
+🚕 تاکسی: مرکز شهر و سه میدان اصلی<br>
+🚗 پارکینگ: کنار مرکز خرید و میدان مرکزی
+</div>
+<div id="touch"><button class="up" data-k="ArrowUp">▲</button><button class="left" data-k="ArrowLeft">◀</button><button class="down" data-k="ArrowDown">▼</button><button class="right" data-k="ArrowRight">▶</button><button id="walkToggle" style="position:fixed;left:8px;bottom:108px;font-size:12px">🚶 پیاده</button><button id="mobileUse" style="position:fixed;left:8px;bottom:154px;font-size:12px">E تعامل</button></div>
+<div id="music" class="panel"><h3>♫ SINAfy</h3><div id="trackname">هنوز آهنگی انتخاب نشده</div><input id="tracks" type="file" accept="audio/*" multiple><div class="row"><button id="prev">قبلی</button><button id="play">پخش / توقف</button><button id="next">بعدی</button></div><input id="seek" type="range" min="0" max="1000" value="0"><audio id="audio" controls></audio><small>فایل‌های موسیقی باید از دستگاه خودت انتخاب شوند.</small></div>
+<div id="settings" class="panel"><label class="touch-option"><input id="touchEnabled" type="checkbox" checked> فعال‌سازی کلیدهای لمسی</label>سقف سرعت این وسیله: <b id="limitText">۱۸۰</b> km/h<input id="limit" type="range" min="30" max="1000" value="180"><br>ساعت بازی: <input id="gameTime" type="range" min="0" max="23" value="12"><br><button id="closeSettings">بستن</button></div>
+
+<div id="phonePanel" class="panel" style="display:none;position:fixed;right:12px;top:170px;width:220px;padding:12px;z-index:3;font-size:11px;line-height:2">
+<b>📱 تلفن همراه SINA</b><br><label>انتخاب نقش</label><select id="roleSelect" style="width:100%"><option>شهروند</option><option>مهندس</option><option>پلیس</option><option>پزشک</option><option>فروشنده</option><option>راننده قطار</option></select>
+<button id="callPolice">تماس با پلیس</button><button id="callAmbulance">تماس با اورژانس</button><button id="callFriend">تماس با مخاطب</button><button id="sleepBtn">😴 خواب در خانه</button>
+<hr><b>وضعیت زندگی</b><br>گرسنگی: <b id="hunger">100</b>%<br>انرژی: <b id="energy">100</b>%<br>نقش: <b id="roleText">شهروند</b><br><button id="closePhone">بستن تلفن</button></div>
+<div id="shopPanel" class="panel" style="display:none;position:fixed;left:12px;top:150px;width:220px;padding:12px;z-index:3;font-size:11px;line-height:2">
+<b>🛒 فروشگاه مواد غذایی (نمونه)</b><br><button id="buyFood">🥪 خوراکی ۲۰٬۰۰۰</button><br><button id="buyDrink">🥤 نوشیدنی ۱۰٬۰۰۰</button><br><button id="buyClothes">👕 لباس ۷۰٬۰۰۰</button><br><button id="buyBag">🎒 کیف ۵۰٬۰۰۰</button><br><button id="buyHome2">🏠 خرید ملک ۳۵۰٬۰۰۰</button><br><button id="closeShop">بستن فروشگاه</button></div>
+<div id="customPanel" class="panel" style="display:none;position:fixed;right:12px;top:190px;width:240px;padding:12px;z-index:7;font-size:11px;line-height:2">
+<b>🧍 شخصیت‌سازی و رنگ وسیله</b><br>
+<label>رنگ لباس <input id="shirtColor" type="color" value="#287a67"></label><br>
+<label>رنگ پوست <input id="skinColor" type="color" value="#d6a77e"></label><br>
+<label>رنگ مو <input id="hairColor" type="color" value="#30251f"></label><br>
+<label>رنگ ماشین <input id="carColor" type="color" value="#b9342a"></label><br>
+<button id="applyCustom">اعمال تغییرات</button><button id="closeCustom">بستن</button>
+</div>
+<div id="notice" class="panel"></div>
+<div id="quickActions" class="panel" style="position:fixed;right:12px;bottom:12px;z-index:4;padding:8px;display:flex;gap:5px;flex-wrap:wrap;max-width:245px">
+<button id="walkBtn">🚶 پیاده</button><button id="customBtn">🧍 شخصیت‌سازی</button><button id="dealerBtn">🚘 نمایشگاه</button><button id="navBtn">🧭 مسیریاب</button><button id="poiBtn">🏪 مکان‌ها</button><button id="mobileSettingsBtn">⚙️ تنظیمات</button>
+</div>
+<div id="dealerPanel" class="panel" style="display:none;position:fixed;right:12px;top:150px;width:235px;padding:12px;z-index:6;font-size:11px;line-height:2">
+<b>🚘 نمایشگاه وسایل نقلیه</b><br>
+<button data-buyvehicle="car">🚗 خودروی شهری · ۱۲۰٬۰۰۰</button><br><button data-buyvehicle="suv">🚙 شاسی‌بلند · ۱۸۰٬۰۰۰</button><br><button data-buyvehicle="sport">🏎 اسپرت · ۲۵۰٬۰۰۰</button><br>
+<button data-buyvehicle="bike">🏍 موتورسیکلت · ۸۰٬۰۰۰</button><br>
+<button data-buyvehicle="plane">✈ هواپیمای شخصی · ۹۰۰٬۰۰۰</button><br>
+<button data-buyvehicle="train">🚆 قطار آزاد · ۶۰۰٬۰۰۰</button><br>
+<button id="closeDealer">بستن</button>
+</div>
+<div id="navPanel" class="panel" style="display:none;position:fixed;right:12px;top:190px;width:220px;padding:12px;z-index:6;font-size:11px;line-height:2">
+<b>🧭 مسیریاب SINAFY</b><br><select id="destination" style="width:100%;padding:7px;border-radius:8px">
+<option value="school">مدرسه باهنر ۱</option><option value="shop">فروشگاه</option><option value="dealer">نمایشگاه خودرو</option><option value="station">ایستگاه راه‌آهن مرکزی</option><option value="airport">فرودگاه مرکزی</option><option value="home">خانه قابل خرید</option>
+</select><button id="navigate">شروع مسیر</button><button id="stopNav">لغو مسیر</button><button id="closeNav">بستن</button><div id="navInfo">مقصدی انتخاب نشده است.</div>
+</div>
+<div id="poiPanel" class="panel" style="display:none;position:fixed;right:12px;top:190px;width:220px;padding:12px;z-index:6;font-size:11px;line-height:2">
+<b>📍 مکان‌های مهم نقشه</b><div id="poiList"></div><button id="closePoi">بستن</button>
+</div>
+<div id="menu"><div class="card panel"><h1>GTA SINA</h1><p>نقشه ایران · شهرها و خانه‌ها · شخصیت‌سازی · گشت آزاد · اندروید</p>
+<div class="field">موسیقی منوی شروع (فایل صوتی خودت):<input id="introFile" type="file" accept="audio/*"></div>
+<div class="field">موسیقی داخل بازی (مثلاً 04 Mordab):<input id="gameFile" type="file" accept="audio/*"></div>
+<p>برای استفاده از آهنگ‌ها، فایل‌های صوتی را از دستگاهت انتخاب کن.</p>
+<button class="primary" id="start">شروع بازی</button>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"
+  onerror="this.onerror=null;this.src='https://unpkg.com/three@0.159.0/build/three.min.js';"></script>
+<script>
+(async()=>{
+const startButton=document.querySelector('#start');if(startButton){startButton.disabled=true;startButton.textContent='در حال بارگذاری نقشه ایران...'}
+const GEOJSON_URL='https://raw.githubusercontent.com/ssepehrnoush/Iran-geojson-map-boundaries/master/ir_states_boundaries_coordinates.geojson';
+const GEO_CENTER_LON=51.4, GEO_CENTER_LAT=35.7, GEO_SCALE_X=65, GEO_SCALE_Z=65;
+const geoToWorld=(lon,lat)=>[(lon-GEO_CENTER_LON)*GEO_SCALE_X,(GEO_CENTER_LAT-lat)*GEO_SCALE_Z];
+let iranGeoJSON=null;
+try{
+ const geoResponse=await fetch(GEOJSON_URL,{cache:'force-cache'});
+ if(!geoResponse.ok)throw new Error('HTTP '+geoResponse.status);
+ iranGeoJSON=await geoResponse.json();
+ if(!iranGeoJSON.features||iranGeoJSON.features.length<25)throw new Error('province data incomplete');
+}catch(geoError){console.warn('SINAFY province map unavailable; using fallback outline.',geoError)}
+if(startButton){startButton.disabled=false;startButton.textContent='شروع بازی'}
+const THREE = window.THREE;
+if (!THREE) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:12px;z-index:9999;background:#651f28;color:white;padding:18px;border-radius:12px;font:16px Tahoma;direction:rtl;line-height:2;height:max-content';
+  box.textContent = 'کتابخانه سه‌بعدی بارگذاری نشد. اتصال اینترنت را بررسی کن و فایل را دوباره باز کن.';
+  document.body.appendChild(box);
+  throw new Error('Three.js could not be loaded from either CDN.');
+}
+const canvas=document.querySelector('#world'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?.8:1.15));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=innerWidth>=850;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9dc6d8);scene.fog=new THREE.Fog(0x9dc6d8,420,1750);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3000);
+const hemi=new THREE.HemisphereLight(0xdff4ff,0x776044,1.9);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffedc9,2.8);sun.position.set(-180,240,120);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-320;sun.shadow.camera.right=320;sun.shadow.camera.top=320;sun.shadow.camera.bottom=-320;scene.add(sun);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const M={sand:mat(0x718b62),asphalt:mat(0x34383b),line:mat(0xe6ddc3),side:mat(0xbeb39b),glass:mat(0x345c6b,.25,.25),rubber:mat(0x17191b),metal:mat(0x9ba5a6,.3,.7),red:mat(0xb9342a,.4,.15),white:mat(0xe8e8e2,.4),green:mat(0x46794c),trunk:mat(0x6d4a32),walls:[0xd9c8a9,0xcbb99a,0xe3d7c3,0xbcae95,0xd1bb93].map(c=>mat(c))};
+// Sea around the playable country. The land silhouette below is scaled to the requested Iran-sized area.
+const seaMat=mat(0x4d91a8,.95,0);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),seaMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Real administrative geography: all 31 province boundaries from OpenStreetMap GeoJSON.
+const IRAN_AREA_KM2=1623784;
+const iranOutlineRaw=[[-320,-720],[-150,-690],[10,-705],[180,-660],[330,-585],[500,-515],[665,-390],[770,-215],[790,-40],[735,110],[660,245],[565,330],[475,430],[315,500],[175,570],[15,625],[-145,580],[-290,535],[-430,455],[-575,360],[-700,225],[-790,65],[-820,-105],[-770,-280],[-680,-435],[-540,-560],[-410,-665]];
+const iranScale=1.0160101392284016;
+const fallbackOutline=iranOutlineRaw.map(([x,z])=>[x*iranScale,z*iranScale]);
+const provincePolygons=[];
+const provinceFeatures=iranGeoJSON?.features||[];
+function ringArea(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=r[j][0]*r[i][1]-r[i][0]*r[j][1];return Math.abs(a/2)}
+function simplifyRing(r,max=420){if(r.length<=max)return r;const step=Math.ceil((r.length-1)/max),out=[];for(let i=0;i<r.length-1;i+=step)out.push(r[i]);out.push(r[r.length-1]);return out}
+for(const feature of provinceFeatures){
+ const g=feature.geometry;if(!g)continue;
+ const polygons=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+ for(const polygon of polygons){
+  if(!polygon?.[0]?.length)continue;
+  const ring=simplifyRing(polygon[0].map(([lon,lat])=>geoToWorld(lon,lat)));
+  if(ring.length<4)continue;
+  const xs=ring.map(v=>v[0]),zs=ring.map(v=>v[1]);
+  provincePolygons.push({ring,bounds:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)],name:feature.properties?.name||feature.name||'استان'});
+ }
+}
+const iranOutline=provincePolygons.length?provincePolygons.reduce((best,p)=>p.ring.length>best.length?p.ring:best,[]):fallbackOutline;
+function pointInRing(x,z,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,zi]=ring[i],[xj,zj]=ring[j];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))inside=!inside;}return inside}
+const playableOutline=iranGeoJSON?[[44.05,39.77],[46.4,39.5],[48.0,38.5],[49.5,38.0],[50.8,37.5],[52.3,37.6],[54.0,37.8],[55.5,37.8],[57.0,37.3],[58.5,37.4],[60.0,37.1],[61.5,36.7],[63.3,36.2],[63.1,34.0],[62.0,32.0],[61.0,30.5],[60.0,28.5],[61.0,27.0],[60.5,25.1],[58.0,25.1],[56.5,26.0],[54.5,26.5],[52.5,26.5],[51.0,27.0],[50.0,27.5],[48.5,29.0],[47.5,30.0],[46.5,31.0],[45.5,32.0],[44.8,33.0],[44.1,34.5],[44.5,36.0],[44.1,37.5]].map(([lon,lat])=>geoToWorld(lon,lat)):fallbackOutline;
+// Fast country containment test keeps world generation responsive on phones.
+function pointInIran(x,z){return pointInRing(x,z,playableOutline)}
+const provincePalette=[0x9b996b,0xa7a078,0x8e9b70,0xb0a47b,0x9b9873,0x879a78,0xb2a17a];
+if(provincePolygons.length){
+ let featureIndex=0;
+ for(const feature of provinceFeatures){
+  const g=feature.geometry,polygons=g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'?g.coordinates:[];
+  const provinceMat=mat(provincePalette[featureIndex++%provincePalette.length],.98,0);
+  for(const polygon of polygons){
+   if(!polygon?.[0]?.length)continue;
+   const ring=simplifyRing(polygon[0].map(([lon,lat])=>geoToWorld(lon,lat)),420);
+   if(ring.length<4||ringArea(ring)<.08)continue;
+   const shape=new THREE.Shape();ring.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();
+   const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape,1),provinceMat);mesh.rotation.x=-Math.PI/2;mesh.position.y=.035;mesh.receiveShadow=true;scene.add(mesh);
+   const pts=ring.map(([x,z])=>new THREE.Vector3(x,.16,z));pts.push(pts[0].clone());
+   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xe6d6a5,transparent:true,opacity:.8})));
+  }
+ }
+}else{
+ const fallbackShape=new THREE.Shape();fallbackOutline.forEach(([x,z],i)=>i?fallbackShape.lineTo(x,-z):fallbackShape.moveTo(x,-z));fallbackShape.closePath();
+ const fallbackLand=new THREE.Mesh(new THREE.ShapeGeometry(fallbackShape,2),mat(0x9b9a69,.98,0));fallbackLand.rotation.x=-Math.PI/2;fallbackLand.position.y=.025;scene.add(fallbackLand);
+ const pts=fallbackOutline.map(([x,z])=>new THREE.Vector3(x,.18,z));pts.push(pts[0].clone());scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xe5d5a2})));
+}
+const countryLabelCanvas=document.createElement('canvas');countryLabelCanvas.width=512;countryLabelCanvas.height=128;const clx=countryLabelCanvas.getContext('2d');clx.fillStyle='#102d27';clx.fillRect(0,0,512,128);clx.fillStyle='#fff';clx.font='bold 56px Tahoma';clx.textAlign='center';clx.fillText('IRAN • 31 OSTANS',256,78);const countryTex=new THREE.CanvasTexture(countryLabelCanvas);const countryLabel=new THREE.Sprite(new THREE.SpriteMaterial({map:countryTex,transparent:true,depthTest:false}));countryLabel.position.set(0,25,-330);countryLabel.scale.set(120,30,1);scene.add(countryLabel);
+let seed=2026;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function road(x,z,w,l,rot=0){
+ const step=24;
+ for(let t=-l/2+step/2;t<l/2;t+=step){
+  const cx=x+Math.sin(rot)*t,cz=z+Math.cos(rot)*t;
+  if(!pointInIran(cx,cz))continue;
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,.12,step+1),M.asphalt);
+  mesh.position.set(cx,.06,cz);mesh.rotation.y=rot;mesh.receiveShadow=true;scene.add(mesh);
+  const dash=new THREE.Mesh(new THREE.BoxGeometry(.25,.025,7),M.line);
+  dash.position.set(cx,.14,cz);dash.rotation.y=rot;scene.add(dash);
+ }
+}
+const buildingColliders=[];
+const AIRPORT_ZONES=[[-333,-156],[533,-39],[77,397],[0,0]];
+function building(x,z,w,d,h){
+ if(AIRPORT_ZONES.some(([ax,az])=>Math.abs(x-ax)<105&&Math.abs(z-az)<155)) return;
+ buildingColliders.push({x,z,hw:w/2,hd:d/2});const g=new THREE.Group();g.position.set(x,0,z);const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M.walls[Math.floor(rnd()*M.walls.length)]);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.4,.5,d+.4),mat(0x81725e));roof.position.y=h+.25;g.add(roof);
+const floors=Math.floor(h/3.5),cols=Math.max(2,Math.floor(w/3));for(let f=0;f<floors;f++)for(let c=0;c<cols;c++){let xx=-w/2+(c+.5)*w/cols,yy=1.5+f*3.1;for(let side of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.4,.08),M.glass);win.position.set(xx,yy,side*(d/2+.05));g.add(win)}}
+const ac=new THREE.Mesh(new THREE.BoxGeometry(1.3,.7,1),M.metal);ac.position.set(w*.2,h+.7,0);g.add(ac);scene.add(g)}
+function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,2.5,8),M.trunk);trunk.position.y=1.25;g.add(trunk);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(1.6-i*.15,9,7),M.green);c.position.set((rnd()-.5)*.4,2.6+i*.5,(rnd()-.5)*.4);c.castShadow=true;g.add(c)}scene.add(g)}
+// Iran-sized playable region with a country-shaped border and connected highways.
+const WORLD=1700;
+// National highways are laid out later between mapped city centres.
+// A dry desert district replaces the previously water-like/flat area.
+const desertMat=mat(0xc8a66b,.98,0);
+const desert=new THREE.Mesh(new THREE.PlaneGeometry(430,360),desertMat);
+desert.rotation.x=-Math.PI/2;desert.position.set(560,.015,120);desert.receiveShadow=true;scene.add(desert);
+// Main Tehran-like central district, smaller satellite towns, all with building blocks.
+for(let district=4;district<5;district++){const cx=(district%3-1)*300,cz=(Math.floor(district/3)-1)*300;const radius=district===4?180:95;
+for(let x=-radius;x<=radius;x+=45)for(let z=-radius;z<=radius;z+=45){let wx=cx+x+(rnd()-.5)*12,wz=cz+z+(rnd()-.5)*12;if(Math.abs(x%180)<15||Math.abs(z%180)<15)continue;const density=district===4?1:.62;if(rnd()>density)continue;building(wx,wz,14+rnd()*17,14+rnd()*17,8+rnd()*(district===4?52:24));if(rnd()>.45)tree(wx+15,wz+15)}}
+for(let z=-470;z<=470;z+=90){tree(-30,z);tree(30,z)}
+
+// National low-detail housing generator follows the country silhouette.
+// Residential neighbourhoods cover the entire Iran-shaped land area; Tehran alone keeps detailed towers.
+const outerHouseMat=[mat(0xc9b99b),mat(0xd8c8aa),mat(0xb9c4b4),mat(0xcbb9a5),mat(0xd0c6a8)];
+const roofMat=mat(0x795c48);
+const houseStep=innerWidth<700?105:68;
+for(let hx=-830;hx<=800;hx+=houseStep){
+ for(let hz=-730;hz<=640;hz+=houseStep){
+  if(!pointInIran(hx,hz))continue;
+  if(Math.abs(hx)<245&&Math.abs(hz)<245)continue; // detailed Tehran core
+  if(AIRPORT_ZONES.some(([ax,az])=>Math.abs(hx-ax)<115&&Math.abs(hz-az)<155))continue;
+  if(Math.abs(hx%180)<16||Math.abs(hz%180)<16)continue;
+  const count=1+(rnd()>.72?1:0);
+  for(let n=0;n<count;n++){
+   const x=hx+(rnd()-.5)*25,z=hz+(rnd()-.5)*25;
+   if(!pointInIran(x,z))continue;
+   const w=12+rnd()*10,d=12+rnd()*10,h=4.5+rnd()*3.5;
+   const house=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),outerHouseMat[Math.floor(rnd()*outerHouseMat.length)]);
+   house.position.set(x,h/2,z);house.castShadow=false;house.receiveShadow=false;scene.add(house);
+   const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,2.4,4),roofMat);
+   roof.position.set(x,h+1.2,z);roof.rotation.y=Math.PI/4;scene.add(roof);
+   buildingColliders.push({x,z,hw:w/2,hd:d/2});
+  }
+ }
+}
+// Vehicle factory
+function car(){const g=new THREE.Group(),paint=mat(avatarColors.car,.4,.15),paintMeshes=[];const body=new THREE.Mesh(new THREE.BoxGeometry(2.5,.75,4.8),paint);paintMeshes.push(body);body.position.y=1;body.castShadow=true;g.add(body);const hood=new THREE.Mesh(new THREE.BoxGeometry(2.35,.2,1.35),paint);paintMeshes.push(hood);hood.position.set(0,1.43,1.55);g.add(hood);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.95,1.05,2.25),M.glass);cabin.position.set(0,1.78,-.35);cabin.castShadow=true;g.add(cabin);const roof=new THREE.Mesh(new THREE.BoxGeometry(1.9,.13,1.8),paint);paintMeshes.push(roof);roof.position.set(0,2.34,-.4);g.add(roof);const wheels=[];for(let x of [-1.28,1.28])for(let z of [-1.55,1.55]){const wg=new THREE.Group();wg.position.set(x,.55,z);const tire=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.34,24),M.rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wg.add(tire);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.36,16),M.metal);rim.rotation.z=Math.PI/2;wg.add(rim);g.add(wg);wheels.push(wg)}g.userData.wheels=wheels;g.userData.paintMeshes=paintMeshes;return g}
+
+function motorcycle(){
+ const g=new THREE.Group();
+ const frame=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,2.1),mat(0x303a42,.45,.5));frame.position.y=1.05;g.add(frame);
+ const tank=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),mat(0x1767a0,.35,.3));tank.scale.set(.8,.65,1.05);tank.position.set(0,1.55,.05);g.add(tank);
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(.65,.22,.85),mat(0x17191b));seat.position.set(0,1.8,-.72);g.add(seat);
+ const wheels=[];
+ for(const z of [-1.12,1.12]){const wg=new THREE.Group();wg.position.set(0,.52,z);const tire=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,10,20),M.rubber);tire.rotation.y=Math.PI/2;wg.add(tire);g.add(wg);wheels.push(wg)}
+ const fork=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.95,8),M.metal);fork.position.set(0,1.05,1.05);g.add(fork);
+ const handle=new THREE.Mesh(new THREE.BoxGeometry(1.05,.08,.08),M.metal);handle.position.set(0,1.78,1.05);g.add(handle);
+ g.userData.wheels=wheels;return g;
+}
+
+let avatarColors={shirt:0x287a67,skin:0xd6a77e,hair:0x30251f,car:0xb9342a};
+function pedestrianAvatar(){
+ const g=new THREE.Group(),shirt=mat(avatarColors.shirt),skinMat=mat(avatarColors.skin),hairMat=mat(avatarColors.hair),pants=mat(0x27364b),shoe=mat(0x17191d);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,8),shirt);torso.position.y=1.42;g.add(torso);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.2,8),skinMat);neck.position.y=1.98;g.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12),skinMat);head.position.y=2.28;g.add(head);
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.32,16,8,0,Math.PI*2,0,Math.PI*.52),hairMat);hairCap.position.y=2.36;g.add(hairCap);
+ const eyeMat=mat(0x171717);
+ for(const x of [-.11,.11]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),eyeMat);eye.position.set(x,2.3,.285);g.add(eye)}
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.48,1.68,0);
+  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.46,3,7),shirt);upper.position.y=-.27;arm.add(upper);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),skinMat);hand.position.y=-.57;arm.add(hand);g.add(arm);arms.push(arm);
+  const leg=new THREE.Group();leg.position.set(side*.19,.88,0);
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.42,3,7),pants);thigh.position.y=-.2;leg.add(thigh);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(.22,.13,.36),shoe);foot.position.set(0,-.49,.08);leg.add(foot);g.add(leg);legs.push(leg);
+ }
+ g.userData.walkLimbs={arms,legs};return g;
+}
+function plane(){const g=new THREE.Group(),white=M.white;const fus=new THREE.Mesh(new THREE.CylinderGeometry(.52,.58,8,18),white);fus.rotation.x=Math.PI/2;fus.position.y=2.7;g.add(fus);const nose=new THREE.Mesh(new THREE.ConeGeometry(.52,1.6,18),white);nose.rotation.x=-Math.PI/2;nose.position.z=4.8;nose.position.y=2.7;g.add(nose);const wings=new THREE.Mesh(new THREE.BoxGeometry(12,.18,2),white);wings.position.y=2.7;g.add(wings);const tail=new THREE.Mesh(new THREE.BoxGeometry(4,.16,1.3),white);tail.position.set(0,3.2,-3.3);g.add(tail);const fin=new THREE.Mesh(new THREE.BoxGeometry(.18,1.7,1.5),white);fin.position.set(0,4,-3.3);g.add(fin);const cockpit=new THREE.Mesh(new THREE.SphereGeometry(.55,16,10),M.glass);cockpit.position.set(0,3,3.1);g.add(cockpit);const gear=new THREE.Group();for(let x of [-3.6,3.6]){const strut=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,1.3,8),M.metal);strut.position.set(x,1.8,.4);gear.add(strut);const wheel=new THREE.Mesh(new THREE.TorusGeometry(.3,.1,8,14),M.rubber);wheel.position.set(x,1.15,.4);gear.add(wheel)}const front=new THREE.Mesh(new THREE.TorusGeometry(.25,.09,8,14),M.rubber);front.position.set(0,1.1,3.2);gear.add(front);g.add(gear);g.userData.gear=gear;return g}
+function train(){const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(3.7,2.6,12),mat(0x236b67,.5,.3));base.position.y=2;g.add(base);const nose=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.4,2.2),mat(0xd7d9d4));nose.position.set(0,3.7,4.4);g.add(nose);const windows=new THREE.Mesh(new THREE.BoxGeometry(3.1,1.1,8),M.glass);windows.position.set(0,3.25,-.2);g.add(windows);for(let x of [-1.6,1.6])for(let z of [-4,0,4]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.3,18),M.rubber);w.rotation.z=Math.PI/2;w.position.set(x,.7,z);g.add(w)}return g}
+let vehicleType='car',player=car();scene.add(player);let speed=0,heading=0,keys={},limit=180,gameHour=12,weatherMode=0,cash=500000,ownedHouse=false,camYaw=0,camPitch=.22;
+let hunger=100,energy=100,role='شهروند',clothesOwned=false,bagOwned=false;
+function setVehicle(type){
+ const oldPos=player.position.clone();
+ if(vehicleType==='train'&&trainObj)trainObj.visible=false;
+ if(player!==trainObj)scene.remove(player);
+ vehicleType=type;
+ if(type==='plane')player=plane();
+ else if(type==='train')player=trainObj;
+ else if(type==='bike')player=motorcycle();
+ else if(type==='foot')player=pedestrianAvatar();
+ else{player=car();if(type==='suv')player.scale.set(1.22,1.12,1.12);if(type==='sport')player.scale.set(1.12,.88,1.18);}
+ if(player.parent!==scene)scene.add(player);
+ if(type==='train')trainObj.visible=true;
+ player.position.copy(oldPos);if(type==='plane'&&player.position.y<10)player.position.y=10;
+ speed=0;player.rotation.set(0,heading,0);
+ const names={plane:'هواپیما',train:'قطار آزاد',bike:'موتور',foot:'پیاده',suv:'شاسی‌بلند',sport:'اسپرت',car:'خودرو'};
+ document.querySelector('#mode').textContent=names[type]||'خودرو';
+ limit=type==='plane'?1000:type==='train'?500:type==='bike'?350:type==='foot'?5:type==='sport'?420:type==='suv'?260:300;
+ document.querySelector('#limit').value=limit;document.querySelector('#limitText').textContent=limit;
+}
+function updateNeeds(){document.querySelector('#hunger').textContent=Math.round(hunger);document.querySelector('#energy').textContent=Math.round(energy)}
+function saveGame(){try{localStorage.setItem('gtaSinaSave06',JSON.stringify({cash,ownedHouse,hunger,energy,role,clothesOwned,bagOwned,gameHour,heading,x:player.position.x,z:player.position.z}))}catch(e){toast('ذخیره‌سازی در این حالت مرورگر در دسترس نیست')}}
+// Older saves may contain coordinates from a previous map scale. Recover the player to a clear road.
+function isBlockedAt(x,z,radius=1.7){
+ if(!pointInIran(x,z))return true;
+ return buildingColliders.some(o=>Math.abs(x-o.x)<o.hw+radius&&Math.abs(z-o.z)<o.hd+radius);
+}
+function findSafeSpawn(){
+ const candidates=[[0,0],[0,-180],[180,0],[-180,0],[0,180],[90,-180],[-90,-180],[180,90],[-180,90],[0,-90],[90,0],[-90,0]];
+ for(const [x,z] of candidates)if(!isBlockedAt(x,z,2.2))return{x,z};
+ // Last-resort scan near the Tehran centre, selecting the first valid open tile.
+ for(let radius=15;radius<=210;radius+=15)for(let a=0;a<Math.PI*2;a+=Math.PI/8){const x=Math.cos(a)*radius,z=Math.sin(a)*radius;if(!isBlockedAt(x,z,2.2))return{x,z}}
+ return{x:0,z:0};
+}
+function recoverPlayerPosition(){if(isBlockedAt(player.position.x,player.position.z,2.2)){const spawn=findSafeSpawn();player.position.set(spawn.x,vehicleType==='plane'?30:0,spawn.z);speed=0;toast('موقعیت شروع اصلاح شد؛ حالا حرکت کن.')}}
+function loadGame(){try{const d=JSON.parse(localStorage.getItem('gtaSinaSave06')||'null');if(!d)return;cash=d.cash??cash;ownedHouse=!!d.ownedHouse;hunger=d.hunger??100;energy=d.energy??100;role=d.role??role;clothesOwned=!!d.clothesOwned;bagOwned=!!d.bagOwned;gameHour=d.gameHour??12;heading=Number.isFinite(d.heading)?d.heading:0;document.querySelector('#cash').textContent=cash.toLocaleString('fa-IR');document.querySelector('#roleText').textContent=role;document.querySelector('#roleSelect').value=role;const x=Number(d.x),z=Number(d.z);if(Number.isFinite(x)&&Number.isFinite(z))player.position.set(x,0,z);recoverPlayerPosition();updateNeeds();updateTime()}catch(e){recoverPlayerPosition()}}
+function spend(amount){if(cash<amount){toast('پول کافی نداری');return false}cash-=amount;document.querySelector('#cash').textContent=cash.toLocaleString('fa-IR');return true}
+loadGame();updateNeeds();
+
+document.querySelector('#vehicle').onclick=()=>setVehicle(({car:'suv',suv:'sport',sport:'bike',bike:'plane',plane:'train',train:'foot',foot:'car'})[vehicleType]||'car');
+document.querySelector('#walkBtn').onclick=()=>setVehicle(vehicleType==='foot'?'car':'foot');
+document.querySelector('#walkToggle').onclick=()=>setVehicle(vehicleType==='foot'?'car':'foot');
+document.querySelector('#customBtn').onclick=()=>document.querySelector('#customPanel').style.display='block';
+document.querySelector('#closeCustom').onclick=()=>document.querySelector('#customPanel').style.display='none';
+document.querySelector('#applyCustom').onclick=()=>{
+ avatarColors.shirt=parseInt(document.querySelector('#shirtColor').value.slice(1),16);
+ avatarColors.skin=parseInt(document.querySelector('#skinColor').value.slice(1),16);
+ avatarColors.hair=parseInt(document.querySelector('#hairColor').value.slice(1),16);
+ avatarColors.car=parseInt(document.querySelector('#carColor').value.slice(1),16);
+ if(vehicleType==='foot'){const pos=player.position.clone();setVehicle('foot');player.position.copy(pos)}
+ if(player.userData.paintMeshes)player.userData.paintMeshes.forEach(m=>m.material.color.setHex(avatarColors.car));
+ toast('شخصیت و رنگ وسیله به‌روزرسانی شد');
+};
+document.querySelector('#mobileUse').onclick=()=>{if(nearDealer()){document.querySelector('#dealerPanel').style.display='block';toast('ورود به نمایشگاه خودرو');}else toast('اینجا امکان تعامل وجود ندارد.');};
+document.querySelector('#bikeBtn').onclick=()=>setVehicle(vehicleType==='bike'?'car':'bike');
+document.querySelector('#phoneBtn').onclick=()=>document.querySelector('#phonePanel').style.display='block';
+document.querySelector('#closePhone').onclick=()=>document.querySelector('#phonePanel').style.display='none';
+document.querySelector('#shopBtn').onclick=()=>document.querySelector('#shopPanel').style.display='block';
+document.querySelector('#closeShop').onclick=()=>document.querySelector('#shopPanel').style.display='none';
+document.querySelector('#roleBtn').onclick=()=>document.querySelector('#phonePanel').style.display='block';
+document.querySelector('#roleSelect').onchange=e=>{role=e.target.value;document.querySelector('#roleText').textContent=role;saveGame();toast('نقش انتخاب شد: '+role)};
+document.querySelector('#callPolice').onclick=()=>toast('تماس ثبت شد؛ پلیس نمونه اعزام شد.');
+document.querySelector('#callAmbulance').onclick=()=>toast('تماس اورژانس ثبت شد؛ امدادرسانی غیرگرافیکی.');
+document.querySelector('#callFriend').onclick=()=>toast('تماس با مخاطب نمونه...');
+document.querySelector('#sleepBtn').onclick=()=>{if(!ownedHouse){toast('اول باید خانه بخری');return}energy=100;gameHour=(gameHour+8)%24;updateTime();updateNeeds();saveGame();toast('استراحت کردی و انرژی کامل شد.')};
+document.querySelector('#buyFood').onclick=()=>{if(spend(20000)){hunger=Math.min(100,hunger+35);updateNeeds();saveGame();toast('خوراکی خریدی و غذا خوردی')}};
+document.querySelector('#buyDrink').onclick=()=>{if(spend(10000)){energy=Math.min(100,energy+8);updateNeeds();saveGame();toast('نوشیدنی خریدی')}};
+document.querySelector('#buyClothes').onclick=()=>{if(spend(70000)){clothesOwned=true;saveGame();toast('لباس خریدی')}};
+document.querySelector('#buyBag').onclick=()=>{if(spend(50000)){bagOwned=true;saveGame();toast('کیف خریدی')}};
+document.querySelector('#buyHome2').onclick=()=>{if(ownedHouse){toast('یک ملک داری');return}if(spend(350000)){ownedHouse=true;saveGame();toast('ملک خریدی!')}};
+document.querySelector('#saveBtn').onclick=()=>{saveGame();toast('بازی ذخیره شد')};
+document.querySelector('#loadBtn').onclick=()=>{loadGame();toast('ذخیره بارگذاری شد')};
+document.querySelector('#reset').onclick=()=>{const spawn=findSafeSpawn();player.position.set(spawn.x,vehicleType==='plane'?30:0,spawn.z);heading=0;speed=0;keys={};toast('به نقطه شروع امن برگشتی')};
+document.querySelector('#home').onclick=()=>{if(ownedHouse){toast('خانه‌ات را قبلاً خریدی');return}if(cash>=350000){cash-=350000;ownedHouse=true;toast('خانه خریدی! 🏠');document.querySelector('#cash').textContent=cash.toLocaleString('fa-IR')}else toast('پول کافی نداری')};
+document.querySelector('#settingsBtn').onclick=()=>document.querySelector('#settings').style.display='block';document.querySelector('#closeSettings').onclick=()=>document.querySelector('#settings').style.display='none';
+document.querySelector('#mobileSettingsBtn').onclick=()=>document.querySelector('#settings').style.display='block';
+const touchEnabledInput=document.querySelector('#touchEnabled');
+let touchEnabled=true;
+try{touchEnabled=localStorage.getItem('sinafyTouchEnabled')!=='false'}catch(e){}
+touchEnabledInput.checked=touchEnabled;
+document.body.classList.toggle('touch-disabled',!touchEnabled);
+touchEnabledInput.onchange=()=>{touchEnabled=touchEnabledInput.checked;document.body.classList.toggle('touch-disabled',!touchEnabled);try{localStorage.setItem('sinafyTouchEnabled',String(touchEnabled))}catch(e){}toast(touchEnabled?'کلیدهای لمسی فعال شدند':'کلیدهای لمسی غیرفعال شدند')};
+document.querySelector('#limit').oninput=e=>{limit=+e.target.value;document.querySelector('#limitText').textContent=limit};
+document.querySelector('#gameTime').oninput=e=>{gameHour=+e.target.value;updateTime()};
+function updateTime(){document.querySelector('#clock').textContent=String(gameHour).padStart(2,'0')+':00';let night=gameHour<6||gameHour>18;scene.background.set(night?0x101b31:0x9dc6d8);scene.fog.color.set(night?0x101b31:0x9dc6d8);sun.intensity=night?.45:2.8;hemi.intensity=night?.5:1.9}
+document.querySelector('#weather').onclick=()=>{weatherMode=(weatherMode+1)%4;const names=['صاف','باران','برف','مه'];toast('آب‌وهوا: '+names[weatherMode]);rainParticles.visible=weatherMode===1||weatherMode===2;scene.fog.density=weatherMode===3?.0015:0};
+const rainGeo=new THREE.BufferGeometry(),rainN=900,rainPos=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){rainPos[i*3]=(rnd()-.5)*250;rainPos[i*3+1]=rnd()*100;rainPos[i*3+2]=(rnd()-.5)*250}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rainParticles=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xd9edff,size:.45,transparent:true,opacity:.75}));rainParticles.visible=false;scene.add(rainParticles);
+
+// Airports and rail network, with clearly marked stations.
+const airports=[[-333,-156,'فرودگاه تبریز'],[533,-39,'فرودگاه مشهد'],[77,397,'فرودگاه شیراز'],[0,0,'فرودگاه تهران']];
+function airport(x,z,name){const runway=new THREE.Mesh(new THREE.BoxGeometry(34,.2,230),mat(0x3c4145));runway.position.set(x,.1,z);scene.add(runway);for(let k=-100;k<100;k+=18){const mark=new THREE.Mesh(new THREE.BoxGeometry(1,.03,9),M.line);mark.position.set(x,.22,z+k);scene.add(mark)}const terminal=new THREE.Mesh(new THREE.BoxGeometry(55,10,24),M.walls[2]);terminal.position.set(x+48,5,z-90);terminal.castShadow=true;scene.add(terminal);const label=new THREE.Mesh(new THREE.BoxGeometry(40,5,1),mat(0x17543e));label.position.set(x+48,13,z-77);scene.add(label);airportData.push({x,z,name})}
+const airportData=[];airports.forEach(a=>airport(...a));
+// Rails are separate from roads, with sleepers and stations along a closed loop.
+const railPoints=[[-380,-300],[380,-300],[380,300],[-380,300],[-380,-300]];
+for(let s=0;s<railPoints.length-1;s++){const [x1,z1]=railPoints[s],[x2,z2]=railPoints[s+1],len=Math.hypot(x2-x1,z2-z1),angle=Math.atan2(x2-x1,z2-z1);for(let side of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.22,.28,len),M.metal);rail.position.set((x1+x2)/2+Math.cos(angle)*side*1.1,.3,(z1+z2)/2-Math.sin(angle)*side*1.1);rail.rotation.y=angle;scene.add(rail)}for(let t=0;t<len;t+=3){const sleeper=new THREE.Mesh(new THREE.BoxGeometry(4,.18,.65),mat(0x554331));sleeper.position.set(x1+(x2-x1)*t/len,.12,z1+(z2-z1)*t/len);sleeper.rotation.y=angle;scene.add(sleeper)}}
+const stations=[[-380,-300,'ایستگاه غرب'],[380,-300,'ایستگاه شرق'],[380,300,'ایستگاه جنوب‌شرق'],[-380,300,'ایستگاه جنوب‌غرب']];
+for(const [x,z,n] of stations){const platform=new THREE.Mesh(new THREE.BoxGeometry(30,.6,45),mat(0xaaa99c));platform.position.set(x,0,z);scene.add(platform);const roof=new THREE.Mesh(new THREE.BoxGeometry(28,1,16),mat(0x236a65));roof.position.set(x,6,z);scene.add(roof);const sign=new THREE.Mesh(new THREE.BoxGeometry(18,3,.6),mat(0x15543e));sign.position.set(x,8,z+9);scene.add(sign)}
+// NPCs are non-violent ambient pedestrians. Contact is represented as a safe stop, not injury or death.
+const people=[];const skin=[0xb98261,0xe0b28f,0x8e5e47],shirts=[0x354e73,0x8a443b,0x486e51,0x9b8654];
+function person(x,z,i){const g=new THREE.Group();g.position.set(x,0,z);const body=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,1.1,9),mat(shirts[i%shirts.length]));body.position.y=1.2;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),mat(skin[i%skin.length]));head.position.y=2;g.add(head);const legmat=mat(0x29323a);for(let side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.13,.8,8),legmat);leg.position.set(side*.16,.4,0);g.add(leg)}scene.add(g);people.push({g,x,z,phase:rnd()*6,gender:i%2?'مرد':'زن',age:i%7===0?'بزرگسال':'بزرگسال'})}
+for(let i=0;i<(innerWidth<700?75:125);i++){
+ let x=-800+rnd()*1570,z=-690+rnd()*1280;if(!pointInIran(x,z))continue;
+ if(Math.abs(x)<22&&Math.abs(z)<22)continue;
+ // Place pedestrians in street/public space rather than inside a building footprint.
+ let blocked=buildingColliders.some(b=>Math.abs(x-b.x)<b.hw+2&&Math.abs(z-b.z)<b.hd+2);
+ if(!blocked)person(x,z,i);
+}
+// Mission marker and rail boarding interaction
+const marker=new THREE.Mesh(new THREE.TorusGeometry(5,.35,10,40),new THREE.MeshBasicMaterial({color:0x7affbb}));marker.rotation.x=Math.PI/2;marker.position.set(0,.4,-180);scene.add(marker);
+function toast(t){const el=document.querySelector('#notice');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1900)}
+// Local-file music player. No commercial songs are bundled.
+const audio=document.querySelector('#audio'),trackInput=document.querySelector('#tracks'),trackName=document.querySelector('#trackname');let tracks=[],trackIndex=0;
+function loadTrack(i){if(!tracks.length)return;trackIndex=(i+tracks.length)%tracks.length;audio.src=URL.createObjectURL(tracks[trackIndex]);trackName.textContent=tracks[trackIndex].name;audio.play().catch(()=>{});document.querySelector('#play').textContent='توقف'}
+function openMusicDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('SinafyMusicDB',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function saveMusicFiles(files){try{const db=await openMusicDB(),tx=db.transaction('tracks','readwrite'),store=tx.objectStore('tracks');store.clear();files.forEach((f,i)=>store.put(f,String(i)));tx.oncomplete=()=>toast('فهرست آهنگ‌ها روی همین دستگاه ذخیره شد')}catch(e){toast('ذخیره موسیقی در این مرورگر در دسترس نیست')}}
+async function restoreMusicFiles(){try{const db=await openMusicDB(),tx=db.transaction('tracks','readonly'),req=tx.objectStore('tracks').getAll();req.onsuccess=()=>{if(req.result?.length){tracks=req.result;trackName.textContent='آهنگ‌های ذخیره‌شده: '+tracks.length}}}catch(e){}}
+restoreMusicFiles();
+trackInput.onchange=e=>{tracks=Array.from(e.target.files);if(tracks.length){saveMusicFiles(tracks);loadTrack(0)}};
+document.querySelector('#play').onclick=()=>audio.paused?audio.play():audio.pause();document.querySelector('#next').onclick=()=>loadTrack(trackIndex+1);document.querySelector('#prev').onclick=()=>loadTrack(trackIndex-1);
+audio.ontimeupdate=()=>{if(audio.duration)document.querySelector('#seek').value=audio.currentTime/audio.duration*1000};document.querySelector('#seek').oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*(+e.target.value/1000)};
+document.querySelector('#musicBtn').onclick=()=>{const m=document.querySelector('#music');m.style.display=m.style.display==='block'?'none':'block'};
+let menuAudio=null;document.querySelector('#introFile').onchange=e=>{if(e.target.files[0]){menuAudio=new Audio(URL.createObjectURL(e.target.files[0]));menuAudio.loop=true;menuAudio.play().catch(()=>{})}};
+document.querySelector('#start').onclick=()=>{if(!window.THREE){toast('موتور سه‌بعدی هنوز بارگذاری نشده؛ اینترنت را بررسی کن.');return}if(menuAudio)menuAudio.pause();const f=document.querySelector('#gameFile').files[0];if(f){tracks=[f,...Array.from(trackInput.files)];saveMusicFiles(tracks);loadTrack(0)}document.querySelector('#menu').style.display='none';toast('به جهان GTA SINA خوش آمدی')};
+
+// Train follows a fixed route in the correct direction; E at station boards/unboards.
+let trainPos=0,trainObj=train();trainObj.visible=false;scene.add(trainObj);let onTrain=false;
+function routePoint(t){const total=4;let seg=Math.floor(t)%4,u=t-Math.floor(t);const a=railPoints[seg],b=railPoints[seg+1];return {x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,heading:Math.atan2(b[0]-a[0],b[1]-a[1])}}
+function nearStation(){return stations.some(([x,z])=>Math.hypot(player.position.x-x,player.position.z-z)<24)}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat){if(vehicleType==='train'&&nearStation()){onTrain=!onTrain;toast(onTrain?'مسافر سوار شد':'مسافر پیاده شد؛ کرایه دریافت شد');if(!onTrain){cash+=25000;document.querySelector('#cash').textContent=cash.toLocaleString('fa-IR');saveGame()}}else if(vehicleType==='car'&&nearStation()){let best=0,bd=Infinity;stations.forEach((s,i)=>{const d=Math.hypot(player.position.x-s[0],player.position.z-s[1]);if(d<bd){bd=d;best=i}});trainPos=best;setVehicle('train');toast('سوار قطار شدی')}}if(e.code==='KeyE'&&!e.repeat&&nearDealer()){document.querySelector('#dealerPanel').style.display='block';toast('ورود به نمایشگاه خودرو')}if(e.code==='KeyF'&&!e.repeat)setVehicle(vehicleType==='car'?'bike':vehicleType==='bike'?'plane':vehicleType==='plane'?'train':'car')});
+addEventListener('keyup',e=>keys[e.code]=false);
+function releaseMovementKeys(){for(const k of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'])keys[k]=false}
+window.addEventListener('blur',releaseMovementKeys);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMovementKeys()});
+document.querySelectorAll('#touch button[data-k]').forEach(b=>{
+ const k=b.dataset.k;let pressedAt=0,lastTapBoost=0;
+ const press=e=>{if(e)e.preventDefault();pressedAt=Date.now();keys[k]=true;if(e?.pointerId!==undefined&&b.setPointerCapture){try{b.setPointerCapture(e.pointerId)}catch(_){}}};
+ const release=e=>{
+  if(e)e.preventDefault();keys[k]=false;
+  // A quick tap should still move the character; holding the button remains continuous movement.
+  const now=Date.now();if(pressedAt&&now-pressedAt<230&&now-lastTapBoost>140){
+   if(k==='ArrowUp')speed=Math.max(speed,14);
+   else if(k==='ArrowDown')speed=Math.min(speed,-10);
+   else if(k==='ArrowLeft')heading+=.28;
+   else if(k==='ArrowRight')heading-=.28;
+   lastTapBoost=now;
+  }
+  pressedAt=0;
+ };
+ b.addEventListener('pointerdown',press,{passive:false});
+ b.addEventListener('pointerup',release,{passive:false});b.addEventListener('pointercancel',release,{passive:false});b.addEventListener('lostpointercapture',release);
+ b.addEventListener('touchstart',press,{passive:false});b.addEventListener('touchend',release,{passive:false});b.addEventListener('touchcancel',release,{passive:false});
+});
+let dragging=false,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging)return;camYaw-=(e.clientX-lx)*.006;camPitch=Math.max(-.1,Math.min(.8,camPitch+(e.clientY-ly)*.003));lx=e.clientX;ly=e.clientY});
+const map=document.querySelector('#map'),mc=map.getContext('2d');
+function drawMap(){
+ mc.clearRect(0,0,240,240);mc.fillStyle='#28677b';mc.fillRect(0,0,240,240);
+ const b=mapBounds,spanX=Math.max(1,b.maxX-b.minX),spanZ=Math.max(1,b.maxZ-b.minZ);
+ const px=x=>12+(x-b.minX)/spanX*216,pz=z=>12+(z-b.minZ)/spanZ*216;
+ if(provincePolygons.length){
+  for(const p of provincePolygons){mc.beginPath();p.ring.forEach(([x,z],i)=>i?mc.lineTo(px(x),pz(z)):mc.moveTo(px(x),pz(z)));mc.closePath();mc.fillStyle='#9a9968';mc.fill();mc.strokeStyle='#e7d8a8';mc.lineWidth=.75;mc.stroke()}
+ }else{
+  mc.beginPath();fallbackOutline.forEach(([x,z],i)=>i?mc.lineTo(px(x),pz(z)):mc.moveTo(px(x),pz(z)));mc.closePath();mc.fillStyle='#9a9968';mc.fill();mc.strokeStyle='#f0dfaa';mc.lineWidth=2;mc.stroke();
+ }
+ mc.lineCap='round';mc.lineJoin='round';mc.strokeStyle='#f2d18a';mc.lineWidth=1.8;
+ for(const path of highwayPaths){mc.beginPath();path.forEach((key,i)=>{const c=cityByKey[key];if(c){if(i)mc.lineTo(px(c.x),pz(c.z));else mc.moveTo(px(c.x),pz(c.z))}});mc.stroke()}
+ mc.fillStyle='#fff';mc.font='bold 10px Tahoma';mc.textAlign='center';mc.fillText('ایران • ۳۱ استان',120,10);
+ mc.font='8px Tahoma';for(const c of cities){mc.fillStyle='#fff1b7';mc.beginPath();mc.arc(px(c.x),pz(c.z),2.1,0,Math.PI*2);mc.fill();if(c.major)mc.fillText(c.name,px(c.x),pz(c.z)-4)}
+ mc.fillStyle='#80d9ff';for(const [x,z] of airports)mc.fillRect(px(x)-2,pz(z)-2,5,5);
+ mc.fillStyle='#ffd36d';for(const [x,z] of stations){mc.beginPath();mc.arc(px(x),pz(z),2.5,0,Math.PI*2);mc.fill()}
+ mc.fillStyle='#76f5b2';mc.beginPath();mc.arc(px(player.position.x),pz(player.position.z),4,0,Math.PI*2);mc.fill();
+}
+// Visible taxi stands and public car parks. These are marked on the minimap.
+const taxiRanks=[[-70,-110,'پایانه تاکسی مرکزی'],[115,0,'پایانه تاکسی شرق'],[-115,0,'پایانه تاکسی غرب'],[0,115,'پایانه تاکسی جنوب']];
+const carParks=[[85,-115,'پارکینگ خودرو مرکزی'],[-85,115,'پارکینگ عمومی']];
+function taxiModel(x,z,rot=0){
+ const g=new THREE.Group();
+ const yellow=mat(0xe4b52d,.45,.12),dark=mat(0x26343b,.3,.2);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.5,.75,4.7),yellow);body.position.y=1;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.9,1,2.1),M.glass);cabin.position.set(0,1.75,-.25);g.add(cabin);
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(.8,.25,.35),M.white);sign.position.set(0,2.35,-.2);g.add(sign);
+ for(const xx of [-1.28,1.28])for(const zz of [-1.5,1.5]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.3,16),dark);w.rotation.z=Math.PI/2;w.position.set(xx,.5,zz);g.add(w)}
+ g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);return g;
+}
+taxiRanks.forEach(([x,z])=>{taxiModel(x,z);taxiModel(x+5,z+3,.2)});
+carParks.forEach(([x,z])=>{for(let i=0;i<5;i++)taxiModel(x+i*5,z,0)});
+function mapLabel(text,x,z,color='#fff'){
+ const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');
+ ctx.fillStyle='rgba(4,20,27,.88)';ctx.fillRect(0,0,512,96);ctx.strokeStyle=color;ctx.lineWidth=5;ctx.strokeRect(3,3,506,90);
+ ctx.fillStyle=color;ctx.font='bold 42px Tahoma';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,49);
+ const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+ sprite.position.set(x,15,z);sprite.scale.set(35,6.6,1);scene.add(sprite);
+}
+// City centres are georeferenced (WGS84) and projected into the playable world.
+const cities=[
+ {key:'tehran',name:'تهران',lat:35.6892,lon:51.3890,major:true},{key:'karaj',name:'کرج',lat:35.8400,lon:50.9391,major:true},{key:'qazvin',name:'قزوین',lat:36.2688,lon:50.0041,major:true},{key:'rasht',name:'رشت',lat:37.2808,lon:49.5832,major:true},{key:'tabriz',name:'تبریز',lat:38.0962,lon:46.2738,major:true},{key:'urmia',name:'ارومیه',lat:37.5527,lon:45.0761,major:true},{key:'ardabil',name:'اردبیل',lat:38.2498,lon:48.2933,major:false},{key:'sanandaj',name:'سنندج',lat:35.3149,lon:46.9988,major:false},{key:'kermanshah',name:'کرمانشاه',lat:34.3142,lon:47.0650,major:true},{key:'hamadan',name:'همدان',lat:34.7992,lon:48.5146,major:false},{key:'arak',name:'اراک',lat:34.0917,lon:49.6892,major:false},{key:'qom',name:'قم',lat:34.6416,lon:50.8746,major:true},{key:'isfahan',name:'اصفهان',lat:32.6546,lon:51.6680,major:true},{key:'yazd',name:'یزد',lat:31.8974,lon:54.3569,major:true},{key:'kerman',name:'کرمان',lat:30.2839,lon:57.0834,major:true},{key:'shiraz',name:'شیراز',lat:29.5918,lon:52.5837,major:true},{key:'bushehr',name:'بوشهر',lat:28.9234,lon:50.8203,major:false},{key:'bandar',name:'بندرعباس',lat:27.1865,lon:56.2808,major:true},{key:'zahedan',name:'زاهدان',lat:29.4963,lon:60.8629,major:true},{key:'mashhad',name:'مشهد',lat:36.2972,lon:59.6067,major:true},{key:'gorgan',name:'گرگان',lat:36.8456,lon:54.4393,major:false},{key:'sari',name:'ساری',lat:36.5633,lon:53.0601,major:false},{key:'semnan',name:'سمنان',lat:35.5769,lon:53.3970,major:false},{key:'ahvaz',name:'اهواز',lat:31.3183,lon:48.6706,major:true}
+].map(c=>({...c,...(()=>{const [x,z]=geoToWorld(c.lon,c.lat);return{x,z}})()}));
+const cityByKey=Object.fromEntries(cities.map(c=>[c.key,c]));
+const highwayPaths=[
+ ['urmia','tabriz','ardabil'],['tabriz','qazvin','karaj','tehran','semnan','mashhad'],['rasht','qazvin'],['gorgan','sari','tehran'],['tehran','qom','isfahan','yazd','kerman','bandar'],['tehran','arak','hamadan','kermanshah','sanandaj'],['isfahan','shiraz','bushehr'],['shiraz','bandar'],['kerman','zahedan'],['tehran','ahvaz','bushehr']
+];
+const mapBounds=provincePolygons.length?provincePolygons.reduce((a,p)=>({minX:Math.min(a.minX,p.bounds[0]),minZ:Math.min(a.minZ,p.bounds[1]),maxX:Math.max(a.maxX,p.bounds[2]),maxZ:Math.max(a.maxZ,p.bounds[3])}),{minX:Infinity,minZ:Infinity,maxX:-Infinity,maxZ:-Infinity}):{minX:-850,minZ:-760,maxX:850,maxZ:700};
+function highway3D(a,b){const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz),step=15;for(let t=0;t<len;t+=step){const u=Math.min(1,(t+step/2)/len),x=a.x+dx*u,z=a.z+dz*u;if(!pointInIran(x,z))continue;const roadMesh=new THREE.Mesh(new THREE.BoxGeometry(8,.13,step+1),M.asphalt);roadMesh.position.set(x,.09,z);roadMesh.rotation.y=angle;roadMesh.receiveShadow=true;scene.add(roadMesh);if(Math.floor(t/step)%3===0){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.025,4),M.line);stripe.position.set(x,.17,z);stripe.rotation.y=angle;scene.add(stripe)}}}
+for(const path of highwayPaths){for(let i=1;i<path.length;i++){const a=cityByKey[path[i-1]],b=cityByKey[path[i]];if(a&&b)highway3D(a,b)}}
+for(const c of cities){if(!pointInIran(c.x,c.z))continue;const dot=new THREE.Mesh(new THREE.SphereGeometry(c.major?3.2:2.1,10,8),new THREE.MeshBasicMaterial({color:c.major?0xffd36d:0xf4f0dc}));dot.position.set(c.x,.8,c.z);scene.add(dot);if(c.major)mapLabel(c.name,c.x,c.z-10,'#fff0b5')}
+// Province labels are placed at the centre of each province's largest polygon.
+for(const feature of provinceFeatures){
+ const g=feature.geometry,polys=g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'?g.coordinates:[];
+ let best=null,bestArea=0;
+ for(const poly of polys){const raw=poly?.[0];if(!raw||raw.length<4)continue;const projected=raw.map(([lon,lat])=>geoToWorld(lon,lat));const area=ringArea(projected);if(area>bestArea){bestArea=area;best=projected}}
+ if(best&&bestArea>90){const x=best.reduce((a,p)=>a+p[0],0)/best.length,z=best.reduce((a,p)=>a+p[1],0)/best.length;mapLabel(feature.properties?.name||feature.name||'استان',x,z,'#d7f0dc')}
+}
+airports.forEach(([x,z,name])=>mapLabel('✈ '+name,x+48, z-60,'#a8e7ff'));
+stations.forEach(([x,z,name])=>mapLabel('🚉 '+name,x, z-24,'#ffe49b'));
+taxiRanks.forEach(([x,z,name])=>mapLabel('🚕 '+name,x,z-16,'#ffe06b'));
+carParks.forEach(([x,z,name])=>mapLabel('🚗 '+name,x,z-18,'#c7e4ff'));
+
+// Named public destinations: school, grocery store, vehicle showroom and central rail station.
+const POI={
+ school:{x:70,z:70,name:'مدرسه باهنر ۱'},
+ shop:{x:115,z:85,name:'فروشگاه افق کوروش'},
+ dealer:{x:-105,z:80,name:'نمایشگاه خودرو و موتور'},
+ station:{x:380,z:-300,name:'ایستگاه راه‌آهن مرکزی'},
+ airport:{x:0,z:-420,name:'فرودگاه مرکزی'},
+ home:{x:155,z:145,name:'منطقه املاک و خانه'}
+};
+// Shared proximity check for desktop and mobile interaction handlers.
+let wasNearDealer=false;
+function nearDealer(){return Math.hypot(player.position.x-POI.dealer.x,player.position.z-POI.dealer.z)<32}
+function publicBuilding(x,z,w,d,h,color,label){
+ const old=M.walls[2],tmp=mat(color,.82,0);
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),tmp);mesh.position.set(x,h/2,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.4,d+.5),mat(0x5a554d));roof.position.set(x,h+.2,z);scene.add(roof);
+ mapLabel(label,x,z,'#e6fff2');
+ buildingColliders.push({x,z,hw:w/2,hd:d/2});
+}
+publicBuilding(70,70,28,22,12,0xdecba9,'مدرسه باهنر ۱');
+publicBuilding(115,85,22,18,9,0x76a96e,'فروشگاه افق کوروش');
+publicBuilding(-105,80,30,22,10,0x5c819a,'نمایشگاه خودرو');
+publicBuilding(155,145,26,24,11,0xb99d7c,'املاک و خانه');
+const navLineMat=new THREE.LineBasicMaterial({color:0x35ffb1});
+let navTarget=null,navLine=null;
+function setNavigation(key){
+ const p=POI[key];if(!p)return;
+ navTarget={key,...p};
+ if(navLine){scene.remove(navLine);navLine.geometry.dispose();}
+ const points=[new THREE.Vector3(player.position.x,.35,player.position.z),new THREE.Vector3(p.x,.35,p.z)];
+ navLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),navLineMat);scene.add(navLine);
+ document.querySelector('#navInfo').textContent='مقصد: '+p.name+' | فاصله: '+Math.round(Math.hypot(p.x-player.position.x,p.z-player.position.z))+' متر';
+ toast('مسیریابی به '+p.name+' آغاز شد');
+}
+function refreshNav(){
+ if(!navTarget)return;
+ if(navLine){scene.remove(navLine);navLine.geometry.dispose();}
+ navLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(player.position.x,.35,player.position.z),new THREE.Vector3(navTarget.x,.35,navTarget.z)]),navLineMat);scene.add(navLine);
+ const d=Math.hypot(navTarget.x-player.position.x,navTarget.z-player.position.z);
+ document.querySelector('#navInfo').textContent='مقصد: '+navTarget.name+' | فاصله: '+Math.round(d)+' متر';
+ if(d<14){toast('به مقصد رسیدی: '+navTarget.name);navTarget=null;if(navLine){scene.remove(navLine);navLine=null}}
+}
+const poiList=document.querySelector('#poiList');
+Object.entries(POI).forEach(([k,p])=>{const b=document.createElement('button');b.textContent='📍 '+p.name;b.style.display='block';b.style.width='100%';b.style.margin='3px 0';b.onclick=()=>{document.querySelector('#destination').value=k;setNavigation(k)};poiList.appendChild(b)});
+
+document.querySelector('#dealerBtn').onclick=()=>document.querySelector('#dealerPanel').style.display='block';
+document.querySelector('#closeDealer').onclick=()=>document.querySelector('#dealerPanel').style.display='none';
+document.querySelector('#navBtn').onclick=()=>document.querySelector('#navPanel').style.display='block';
+document.querySelector('#closeNav').onclick=()=>document.querySelector('#navPanel').style.display='none';
+document.querySelector('#poiBtn').onclick=()=>document.querySelector('#poiPanel').style.display='block';
+document.querySelector('#closePoi').onclick=()=>document.querySelector('#poiPanel').style.display='none';
+document.querySelector('#navigate').onclick=()=>setNavigation(document.querySelector('#destination').value);
+document.querySelector('#stopNav').onclick=()=>{navTarget=null;if(navLine){scene.remove(navLine);navLine.geometry.dispose();}navLine=null;document.querySelector('#navInfo').textContent='مسیریابی لغو شد.'};
+document.querySelectorAll('[data-buyvehicle]').forEach(b=>b.onclick=()=>{
+ const type=b.dataset.buyvehicle,prices={car:120000,suv:180000,sport:250000,bike:80000,plane:900000,train:600000};
+ if(spend(prices[type])){setVehicle(type);document.querySelector('#dealerPanel').style.display='none';toast('وسیله نقلیه خریداری شد')}
+});
+const clock=new THREE.Clock();let elapsed=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);elapsed+=dt;hunger=Math.max(0,hunger-dt*.025);energy=Math.max(0,energy-dt*.012);if(Math.floor(elapsed)%15===0&&Math.floor(elapsed)!==Math.floor(elapsed-dt))saveGame();
+const f=keys.ArrowUp||keys.KeyW,b=keys.ArrowDown||keys.KeyS,l=keys.ArrowLeft||keys.KeyA,r=keys.ArrowRight||keys.KeyD;
+if(vehicleType==='train'){
+ const accel=20,brake=30;speed+=(f?accel*dt:0)+(b?-brake*dt:0);speed*=Math.pow(.99,dt*60);speed=Math.max(-35,Math.min(limit,speed));
+ const steer=(l?1:0)+(r?-1:0);heading+=steer*dt*.55*Math.min(1,Math.abs(speed)/8);
+ player.rotation.y=heading;player.position.x+=Math.sin(heading)*speed*dt;player.position.z+=Math.cos(heading)*speed*dt;
+ const trainX=player.position.x,trainZ=player.position.z,prevTrainX=trainX-Math.sin(heading)*speed*dt,prevTrainZ=trainZ-Math.cos(heading)*speed*dt;
+ const trainBlocked=(x,z)=>!pointInIran(x,z)||buildingColliders.some(o=>Math.abs(x-o.x)<o.hw+2.5&&Math.abs(z-o.z)<o.hd+6);
+ if(trainBlocked(trainX,trainZ)){const canX=!trainBlocked(trainX,prevTrainZ),canZ=!trainBlocked(prevTrainX,trainZ);if(canX)player.position.z=prevTrainZ;else if(canZ)player.position.x=prevTrainX;else{player.position.x=prevTrainX;player.position.z=prevTrainZ;speed=0}}
+ player.position.y=0;trainObj.visible=true;
+}else{
+ const accel=vehicleType==='plane'?90:vehicleType==='foot'?7:vehicleType==='sport'?55:vehicleType==='suv'?28:35,brake=vehicleType==='plane'?45:vehicleType==='foot'?9:35;
+ speed+=(f?accel*dt:0)+(b?-brake*dt:0);speed*=Math.pow(vehicleType==='plane'?.998:.985,dt*60);speed=Math.max(vehicleType==='plane'?-40:-25,Math.min(limit,speed));
+ const steer=(l?1:0)+(r?-1:0);
+ heading+=steer*dt*(vehicleType==='bike'?1.9:vehicleType==='car'?1.35:.65)*Math.min(1,Math.abs(speed)/7);
+ // W/S controls forward/reverse for both vehicles; plane altitude is exclusively 8 / 2.
+ player.rotation.y=heading;player.position.x+=Math.sin(heading)*speed*dt;player.position.z+=Math.cos(heading)*speed*dt;
+ if(vehicleType==='car'||vehicleType==='bike'||vehicleType==='suv'||vehicleType==='sport'||vehicleType==='foot'){
+   const steerNow=(l?1:0)+(r?-1:0);
+   player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,-steerNow*(vehicleType==='bike'?.12:.035),.12);
+   const radius=vehicleType==='foot'?.55:vehicleType==='bike'?1.05:1.55;
+   const nextX=player.position.x,nextZ=player.position.z,prevX=nextX-Math.sin(heading)*speed*dt,prevZ=nextZ-Math.cos(heading)*speed*dt;
+   if(isBlockedAt(nextX,nextZ,radius)){
+    const canX=!isBlockedAt(nextX,prevZ,radius),canZ=!isBlockedAt(prevX,nextZ,radius);
+    if(canX)player.position.z=prevZ;else if(canZ)player.position.x=prevX;else{player.position.x=prevX;player.position.z=prevZ;speed=0}
+   }
+   if(player.userData.wheels)player.userData.wheels.forEach(w=>{if(w.children[0])w.children[0].rotation.x+=speed*dt*2});
+ }
+ if(vehicleType==='plane'){
+    if(player.position.y<7){
+      let planeBlocked=!pointInIran(player.position.x,player.position.z);
+      for(const b of buildingColliders){if(Math.abs(player.position.x-b.x)<b.hw+6&&Math.abs(player.position.z-b.z)<b.hd+7){planeBlocked=true;break}}
+      if(planeBlocked){player.position.x-=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;speed=0;toast('هواپیما به مانع زمینی رسید؛ مسیر فرود را عوض کن.')}
+    }
+    if(keys.Digit8)player.position.y=Math.min(180,player.position.y+26*dt);if(keys.Digit2)player.position.y=Math.max(1,player.position.y-26*dt);player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,((l?1:0)+(r?-1:0))*.22,.08);if(keys.KeyG&&!keys._gearLatch){player.userData.gear.visible=!player.userData.gear.visible;keys._gearLatch=true} if(!keys.KeyG)keys._gearLatch=false}
+ else{player.position.y=0;player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,0,.2);if(player.userData.wheels)player.userData.wheels.forEach(w=>w.rotation.x+=speed*dt*2)}
+ trainObj.visible=false;
+}
+if(weatherMode===1||weatherMode===2){const a=rainGeo.attributes.position;for(let i=0;i<rainN;i++){a.array[i*3+1]-=(weatherMode===1?70:18)*dt;if(a.array[i*3+1]<0)a.array[i*3+1]=80}a.needsUpdate=true;rainParticles.position.set(player.position.x,0,player.position.z)}
+
+
+
+// Proximity-based entrances for named places.
+function placeEntrances(){
+ const near=nearDealer();
+ if(near&&!wasNearDealer){toast('🚘 ورود به نمایشگاه خودرو');document.querySelector('#dealerPanel').style.display='block'}
+ wasNearDealer=near;
+}
+ // Ambient pedestrians wander slowly; collision pauses the vehicle and calls a non-graphic safety response.
+if(vehicleType==='foot'&&player.userData.walkLimbs){const swing=Math.sin(elapsed*8)*Math.min(1,Math.abs(speed)/2);player.userData.walkLimbs.legs.forEach((v,i)=>v.rotation.x=(i?1:-1)*swing);player.userData.walkLimbs.arms.forEach((v,i)=>v.rotation.x=(i?-1:1)*swing*.65)}
+for(const p of people){p.g.position.x=p.x+Math.sin(elapsed*.35+p.phase)*1.5;p.g.position.z=p.z+Math.cos(elapsed*.3+p.phase)*1.5}
+if(['car','suv','sport'].includes(vehicleType)){for(const p of people){if(p.g.position.distanceTo(player.position)<2.4&&Math.abs(speed)>7){speed=0;toast('برخورد! خودرو متوقف شد. خدمات امدادی در راه است.');break}}}
+const target=new THREE.Vector3(player.position.x,player.position.y+(vehicleType==='plane'?2.5:1.7),player.position.z);
+const dist=vehicleType==='plane'?25:vehicleType==='train'?22:camera.position.distanceTo(target)>50?16:13;
+const offset=new THREE.Vector3(Math.sin(camYaw)*Math.cos(camPitch)*dist,Math.sin(camPitch)*dist+4,Math.cos(camYaw)*Math.cos(camPitch)*dist);
+camera.position.lerp(target.clone().add(offset),1-Math.pow(.0004,dt));camera.lookAt(target);
+document.querySelector('#speed').textContent=Math.round(Math.abs(speed)*(vehicleType==='foot'?3.6:vehicleType==='plane'?3.6:3.6)).toLocaleString('fa-IR');document.querySelector('#district').textContent=Math.abs(player.position.x)<160&&Math.abs(player.position.z)<160?'تهران':'شهرستان‌های ایران';
+updateNeeds();drawMap();refreshNav();placeEntrances();renderer.render(scene,camera)
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+updateTime();animate();
+})().catch(err=>{console.error(err);const m=document.getElementById("loadError");if(m){m.style.display="block";m.textContent="خطا در بارگذاری نقشه ایران: "+(err?.message||err)}});
+</script>
+<script>
+window.addEventListener('error',function(e){
+ const m=document.getElementById('loadError');
+ if(m){m.style.display='block';m.textContent='خطای اجرا: '+(e.message||'بارگذاری ناموفق')+' | بازی را با اینترنت و از طریق یک وب‌سرور باز کن.'}
+});
+window.addEventListener('unhandledrejection',function(e){
+ const m=document.getElementById('loadError');
+ if(m){m.style.display='block';m.textContent='خطای بارگذاری کتابخانه یا فایل: '+(e.reason?.message||e.reason||'نامشخص')}
+});
+</script>
+<div id="loadError" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:99;background:#651f28;color:white;padding:12px;border-radius:10px;font:14px Tahoma;direction:rtl"></div>
+</body></html>

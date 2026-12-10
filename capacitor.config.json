@@ -1,0 +1,8 @@
+{
+  "appId": "ir.sinafy.game",
+  "appName": "SINAFY",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
