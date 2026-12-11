@@ -332,9 +332,7 @@ function spend(amount){if(cash<amount){toast('پول کافی نداری');retur
 loadGame();updateNeeds();
 
 document.querySelector('#vehicle').onclick=()=>setVehicle(({car:'suv',suv:'sport',sport:'bike',bike:'plane',plane:'train',train:'foot',foot:'car'})[vehicleType]||'car');
-document.querySelector('#walkBtn').onclick=()=>setVehicle(vehicleType==='foot'?'car':'foot');
 document.querySelector('#walkToggle').onclick=()=>setVehicle(vehicleType==='foot'?'car':'foot');
-document.querySelector('#customBtn').onclick=()=>document.querySelector('#customPanel').style.display='block';
 document.querySelector('#closeCustom').onclick=()=>document.querySelector('#customPanel').style.display='none';
 document.querySelector('#applyCustom').onclick=()=>{
  avatarColors.shirt=parseInt(document.querySelector('#shirtColor').value.slice(1),16);
@@ -552,12 +550,10 @@ function refreshNav(){
 const poiList=document.querySelector('#poiList');
 Object.entries(POI).forEach(([k,p])=>{const b=document.createElement('button');b.textContent='📍 '+p.name;b.style.display='block';b.style.width='100%';b.style.margin='3px 0';b.onclick=()=>{document.querySelector('#destination').value=k;setNavigation(k)};poiList.appendChild(b)});
 
-document.querySelector('#dealerBtn').onclick=()=>document.querySelector('#dealerPanel').style.display='block';
 document.querySelector('#closeDealer').onclick=()=>document.querySelector('#dealerPanel').style.display='none';
 document.querySelector('#mapToggleBtn').onclick=()=>{const box=document.querySelector('#mapbox');box.style.display=box.style.display==='none'?'block':'none'};
 document.querySelector('#navBtn').onclick=()=>document.querySelector('#navPanel').style.display='block';
 document.querySelector('#closeNav').onclick=()=>document.querySelector('#navPanel').style.display='none';
-document.querySelector('#poiBtn').onclick=()=>document.querySelector('#poiPanel').style.display='block';
 document.querySelector('#closePoi').onclick=()=>document.querySelector('#poiPanel').style.display='none';
 document.querySelector('#navigate').onclick=()=>setNavigation(document.querySelector('#destination').value);
 document.querySelector('#stopNav').onclick=()=>{navTarget=null;if(navLine){scene.remove(navLine);navLine.geometry.dispose();}navLine=null;document.querySelector('#navInfo').textContent='مسیریابی لغو شد.'};

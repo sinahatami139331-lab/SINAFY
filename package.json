@@ -1,6 +1,6 @@
 {
   "name": "sinafy-iran-open-world",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "private": true,
   "description": "SINAFY Iran 3D open-world game for web and Android",
   "scripts": {"android:sync": "cap sync android", "android:open": "cap open android"},
