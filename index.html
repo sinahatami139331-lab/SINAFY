@@ -2,10 +2,10 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>SINAFY 0.8.3 | Movement Fix</title>
+<title>SINAFY 0.8.4 | Landscape & Vehicle Update</title>
 <style>
 
-*{box-sizing:border-box}html,body{touch-action:pan-x pan-y;margin:0;width:100%;height:100%;overflow:hidden;background:#9bb9c6;color:#fff;font-family:Vazirmatn,Tahoma,sans-serif}
+*{box-sizing:border-box}html,body{touch-action:none;margin:0;width:100%;height:100%;overflow:hidden;background:#9bb9c6;color:#fff;font-family:Vazirmatn,Tahoma,sans-serif}
 #world{position:fixed;inset:0;width:100%;height:100%;display:block}
 .panel{background:#07141edb;border:1px solid #ffffff28;backdrop-filter:blur(12px);border-radius:14px;box-shadow:0 8px 26px #0003}
 #brand{position:fixed;right:12px;top:12px;padding:9px 14px}#brand b{font-size:19px;color:#8ff0c0}#brand small{display:block;color:#b9cbd2;font-size:10px}
@@ -23,12 +23,19 @@ button,input,select{font:inherit}button{border:1px solid #ffffff3d;background:#1
 #notice{position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:8px 13px;font-size:11px;opacity:0;transition:.2s;pointer-events:none}
 #settings{position:fixed;right:12px;bottom:170px;width:215px;padding:10px;display:none;font-size:11px;line-height:2}
 #settings input[type="range"]{width:100%}#settings .touch-option{display:flex;align-items:center;gap:8px;margin:8px 0}#settings .touch-option input{width:18px;height:18px;accent-color:#1b7957}body.touch-disabled #touch{display:none!important}
+
+/* SINAFY 0.8.4: compact three-button HUD and landscape-friendly layout */
+#quickActions{position:fixed!important;left:50%!important;right:auto!important;bottom:12px!important;top:auto!important;transform:translateX(-50%);display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;width:min(420px,calc(100vw - 24px));max-width:none!important;justify-content:center;z-index:30;padding:8px!important}
+#quickActions button{flex:1 1 0;min-width:0;white-space:nowrap;font-size:12px;padding:10px 7px}
+#mapbox{z-index:5}
+@media (orientation:portrait) and (max-width:900px){#portraitHint{display:block!important}}
+@media (orientation:landscape) and (max-width:900px){#quickActions{bottom:6px!important;width:min(390px,55vw)}#quickActions button{padding:7px 5px;font-size:11px}#mapbox{width:150px;height:150px;right:6px;bottom:6px}#stats{top:6px;left:6px;font-size:9px}#brand{top:6px;right:6px}#objective{top:64px;right:6px;max-width:160px;font-size:9px}#touch{left:6px;bottom:6px;transform:scale(.88);transform-origin:bottom left}#settings,#navPanel,#poiPanel{max-height:70vh;overflow:auto}}
 @media(max-width:650px){#mapbox{width:175px;height:175px;right:8px;bottom:8px}#mapLegend{display:none}#stats{top:78px;left:8px;font-size:10px;min-width:118px}#objective{top:82px;right:8px;max-width:140px;font-size:10px}#brand{top:8px;right:8px}#brand b{font-size:16px}#mapbox{width:175px;height:175px;right:8px;bottom:8px}#quickActions{right:8px;bottom:116px;max-width:180px}#quickActions button{font-size:10px;padding:7px 8px}#toolbar{display:none}#touch{display:grid}#quickActions{bottom:116px}#music{top:auto;bottom:115px;left:8px;width:190px}#settings{right:8px;bottom:115px;width:160px}}
 </style>
 </head>
 <body>
 <canvas id="world"></canvas>
-<div id="brand" class="panel"><b>SINAFY 🇮🇷</b><small>OPEN WORLD • IRAN MAP • MOVEMENT FIX</small></div>
+<div id="brand" class="panel"><b>SINAFY 🇮🇷</b><small>OPEN WORLD • IRAN MAP • LANDSCAPE UPDATE</small></div>
 <div id="stats" class="panel">وسیله: <b id="mode">خودرو</b><br>سرعت: <b id="speed">۰</b> km/h<br>محدوده: <b id="district">تهران</b><br>نقشه: <b>۳۱ استان ایران</b><br>ساعت: <b id="clock">۱۲:۰۰</b><br>پول: <b id="cash">۵۰۰۰۰۰</b> تومان</div>
 <div id="objective" class="panel">🎯 گشت آزاد<br>از نمایشگاه وسیله بخر، به فروشگاه برو، خانه بخر و با مسیریاب مقصدها را پیدا کن. E برای تعامل و F برای تعویض وسیله.</div>
 <div id="toolbar">
@@ -67,9 +74,10 @@ button,input,select{font:inherit}button{border:1px solid #ffffff3d;background:#1
 <button id="applyCustom">اعمال تغییرات</button><button id="closeCustom">بستن</button>
 </div>
 <div id="notice" class="panel"></div>
-<div id="quickActions" class="panel" style="position:fixed;right:12px;bottom:12px;z-index:4;padding:8px;display:flex;gap:5px;flex-wrap:wrap;max-width:245px">
-<button id="walkBtn">🚶 پیاده</button><button id="customBtn">🧍 شخصیت‌سازی</button><button id="dealerBtn">🚘 نمایشگاه</button><button id="navBtn">🧭 مسیریاب</button><button id="poiBtn">🏪 مکان‌ها</button><button id="mobileSettingsBtn">⚙️ تنظیمات</button>
+<div id="quickActions" class="panel" style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:30;padding:8px;display:flex;gap:8px;flex-wrap:nowrap;width:min(420px,calc(100vw - 24px));justify-content:center">
+<button id="mapToggleBtn">🗺️ نقشه</button><button id="navBtn">🧭 راهنما</button><button id="mobileSettingsBtn">⚙️ تنظیمات</button>
 </div>
+<div id="portraitHint" class="panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:40;padding:12px 16px;text-align:center">برای تجربه بهتر، گوشی را افقی بچرخانید ↻</div>
 <div id="dealerPanel" class="panel" style="display:none;position:fixed;right:12px;top:150px;width:235px;padding:12px;z-index:6;font-size:11px;line-height:2">
 <b>🚘 نمایشگاه وسایل نقلیه</b><br>
 <button data-buyvehicle="car">🚗 خودروی شهری · ۱۲۰٬۰۰۰</button><br><button data-buyvehicle="suv">🚙 شاسی‌بلند · ۱۸۰٬۰۰۰</button><br><button data-buyvehicle="sport">🏎 اسپرت · ۲۵۰٬۰۰۰</button><br>
@@ -235,14 +243,30 @@ function car(){const g=new THREE.Group(),paint=mat(avatarColors.car,.4,.15),pain
 
 function motorcycle(){
  const g=new THREE.Group();
- const frame=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,2.1),mat(0x303a42,.45,.5));frame.position.y=1.05;g.add(frame);
- const tank=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),mat(0x1767a0,.35,.3));tank.scale.set(.8,.65,1.05);tank.position.set(0,1.55,.05);g.add(tank);
- const seat=new THREE.Mesh(new THREE.BoxGeometry(.65,.22,.85),mat(0x17191b));seat.position.set(0,1.8,-.72);g.add(seat);
+ const frameMat=mat(0x303942,.55,.55),paint=mat(0x1767a0,.32,.48),dark=mat(0x15191d,.25,.25),chrome=mat(0xb9c4ca,.75,.8),lamp=mat(0xffe6a3,.2,.2),redLamp=mat(0xc51e28,.25,.2);
+ // low central chassis and sculpted fuel tank
+ const chassis=new THREE.Mesh(new THREE.BoxGeometry(.34,.34,1.65),frameMat);chassis.position.set(0,1.03,-.02);g.add(chassis);
+ const tank=new THREE.Mesh(new THREE.SphereGeometry(.55,20,14),paint);tank.scale.set(.78,.66,1.05);tank.position.set(0,1.53,.02);tank.castShadow=true;g.add(tank);
+ const tankSideL=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),paint);tankSideL.scale.set(.45,.8,1.25);tankSideL.position.set(-.34,1.42,.18);g.add(tankSideL);const tankSideR=tankSideL.clone();tankSideR.position.x=.34;g.add(tankSideR);
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(.62,.2,.92),dark);seat.position.set(0,1.72,-.78);g.add(seat);
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(.55,.28,.48),paint);tail.position.set(0,1.62,-1.22);g.add(tail);
+ // engine block with cooling fins
+ const engine=new THREE.Mesh(new THREE.BoxGeometry(.72,.68,.72),mat(0x555d63,.7,.65));engine.position.set(0,.92,-.12);g.add(engine);
+ for(let y=.72;y<1.2;y+=.11){const fin=new THREE.Mesh(new THREE.BoxGeometry(.86,.035,.76),chrome);fin.position.set(0,y,-.12);g.add(fin)}
+ // front and rear wheels, brake discs and hubs
  const wheels=[];
- for(const z of [-1.12,1.12]){const wg=new THREE.Group();wg.position.set(0,.52,z);const tire=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,10,20),M.rubber);tire.rotation.y=Math.PI/2;wg.add(tire);g.add(wg);wheels.push(wg)}
- const fork=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.95,8),M.metal);fork.position.set(0,1.05,1.05);g.add(fork);
- const handle=new THREE.Mesh(new THREE.BoxGeometry(1.05,.08,.08),M.metal);handle.position.set(0,1.78,1.05);g.add(handle);
- g.userData.wheels=wheels;return g;
+ for(const z of [-1.12,1.12]){const wg=new THREE.Group();wg.position.set(0,.52,z);const tire=new THREE.Mesh(new THREE.TorusGeometry(.48,.115,12,28),dark);tire.rotation.y=Math.PI/2;wg.add(tire);const rim=new THREE.Mesh(new THREE.TorusGeometry(.32,.035,8,24),chrome);rim.rotation.y=Math.PI/2;wg.add(rim);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.22,16),chrome);hub.rotation.z=Math.PI/2;wg.add(hub);for(let i=0;i<8;i++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.025,.025,.62),chrome);spoke.rotation.z=i*Math.PI/4;wg.add(spoke)}g.add(wg);wheels.push(wg)}
+ // fork, triple clamp and handlebar
+ const forkGroup=new THREE.Group();forkGroup.position.set(0,1.02,1.02);for(const x of [-.2,.2]){const fork=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.95,10),chrome);fork.position.set(x,-.02,.02);fork.rotation.x=-.12;forkGroup.add(fork)}
+ const handle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.02,10),chrome);handle.rotation.z=Math.PI/2;handle.position.set(0,.52,.04);forkGroup.add(handle);
+ for(const x of [-.56,.56]){const grip=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.22,10),dark);grip.rotation.z=Math.PI/2;grip.position.set(x,.52,.04);forkGroup.add(grip)}g.add(forkGroup);
+ const headlight=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),lamp);headlight.scale.set(1,.8,.55);headlight.position.set(0,1.48,1.28);g.add(headlight);
+ const tailLight=new THREE.Mesh(new THREE.BoxGeometry(.25,.12,.08),redLamp);tailLight.position.set(0,1.72,-1.48);g.add(tailLight);
+ // exhaust pipe on right side
+ const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,1.25,12),chrome);exhaust.rotation.x=Math.PI/2;exhaust.position.set(.43,.68,-.42);g.add(exhaust);
+ // foot pegs and mirrors
+ for(const x of [-.48,.48]){const peg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.32,8),dark);peg.rotation.z=Math.PI/2;peg.position.set(x,.78,-.2);g.add(peg);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.42,8),chrome);stem.position.set(x*1.2,1.85,.85);stem.rotation.x=-.35;g.add(stem);const mirror=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),dark);mirror.scale.set(1,.7,.3);mirror.position.set(x*1.2,2.06,.92);g.add(mirror)}
+ g.userData.wheels=wheels;g.userData.fork=forkGroup;g.userData.isMotorcycle=true;return g;
 }
 
 let avatarColors={shirt:0x287a67,skin:0xd6a77e,hair:0x30251f,car:0xb9342a};
@@ -530,6 +554,7 @@ Object.entries(POI).forEach(([k,p])=>{const b=document.createElement('button');b
 
 document.querySelector('#dealerBtn').onclick=()=>document.querySelector('#dealerPanel').style.display='block';
 document.querySelector('#closeDealer').onclick=()=>document.querySelector('#dealerPanel').style.display='none';
+document.querySelector('#mapToggleBtn').onclick=()=>{const box=document.querySelector('#mapbox');box.style.display=box.style.display==='none'?'block':'none'};
 document.querySelector('#navBtn').onclick=()=>document.querySelector('#navPanel').style.display='block';
 document.querySelector('#closeNav').onclick=()=>document.querySelector('#navPanel').style.display='none';
 document.querySelector('#poiBtn').onclick=()=>document.querySelector('#poiPanel').style.display='block';
@@ -560,7 +585,7 @@ if(vehicleType==='train'){
  player.rotation.y=heading;player.position.x+=Math.sin(heading)*speed*dt;player.position.z+=Math.cos(heading)*speed*dt;
  if(vehicleType==='car'||vehicleType==='bike'||vehicleType==='suv'||vehicleType==='sport'||vehicleType==='foot'){
    const steerNow=(l?1:0)+(r?-1:0);
-   player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,-steerNow*(vehicleType==='bike'?.12:.035),.12);
+   player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,-steerNow*(vehicleType==='bike'?.24:.035),.12);if(vehicleType==='bike'&&player.userData.fork)player.userData.fork.rotation.y=THREE.MathUtils.lerp(player.userData.fork.rotation.y,steerNow*.28,.18);
    const radius=vehicleType==='foot'?.55:vehicleType==='bike'?1.05:1.55;
    const nextX=player.position.x,nextZ=player.position.z,prevX=nextX-Math.sin(heading)*speed*dt,prevZ=nextZ-Math.cos(heading)*speed*dt;
    if(isBlockedAt(nextX,nextZ,radius)){
